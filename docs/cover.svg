@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="328" viewBox="0 0 1280 328" role="img" aria-labelledby="title desc">
+  <title id="title">App Store Optimization</title>
+  <desc id="desc">Run /aso in Claude Code or $aso in Codex. A magnifying glass frames a rising bar chart.</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2=".45">
+      <stop stop-color="#10142d"/>
+      <stop offset=".6" stop-color="#1c2450"/>
+      <stop offset="1" stop-color="#3e3a88"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#6568ed" stop-opacity=".76"/>
+      <stop offset="1" stop-color="#6568ed" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#5755bf"/>
+      <stop offset="1" stop-color="#182858"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".4" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#bddaff"/>
+    </linearGradient>
+    <clipPath id="edges"><rect width="1280" height="328" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#edges)">
+    <rect width="1280" height="328" fill="url(#base)"/>
+    <circle cx="1036" cy="131" r="311" fill="url(#glow)"/>
+    <g fill="none" stroke="#c5c8ff" stroke-opacity=".21">
+      <circle cx="1036" cy="142" r="132"/>
+      <circle cx="1036" cy="142" r="176" stroke-dasharray="3 8" stroke-width="2"/>
+      <circle cx="1036" cy="142" r="216"/>
+      <circle cx="1036" cy="142" r="256" stroke-opacity=".1"/>
+    </g>
+    <circle cx="906" cy="163" r="6" fill="#acffde"/>
+    <circle cx="1197" cy="72" r="6" fill="#ffcf93"/>
+    <circle cx="879" cy="290" r="4" fill="#a3b3ff"/>
+    <circle cx="816" cy="11" r="5" fill="#a3b3ff"/>
+    <path d="M1101 207L1166 272" stroke="#1d2557" stroke-width="42" stroke-linecap="round" opacity=".32" transform="translate(1,8)"/>
+    <path d="M1101 207L1166 272" stroke="url(#rim)" stroke-width="34" stroke-linecap="round"/>
+    <circle cx="1036" cy="142" r="95" fill="url(#lens)" stroke="url(#rim)" stroke-width="16"/>
+    <circle cx="1036" cy="142" r="80" fill="none" stroke="#adaef7" stroke-opacity=".32" stroke-width="2"/>
+    <g fill="#87f1d0">
+      <rect x="987" y="154" width="24" height="35" rx="6"/>
+      <rect x="1024" y="126" width="24" height="63" rx="6"/>
+      <rect x="1061" y="96" width="24" height="93" rx="6"/>
+    </g>
+    <g fill="#ffe1ad">
+      <path d="M1179 110Q1181 126 1197 128Q1181 130 1179 146Q1177 130 1161 128Q1177 126 1179 110Z"/>
+      <path d="M893 41Q895 50 904 52Q895 54 893 63Q891 54 882 52Q891 50 893 41Z"/>
+    </g>
+    <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+      <text x="68" y="78" font-size="20" font-weight="700" letter-spacing="3.8" fill="#87f1d0">iOS · iPadOS · macOS</text>
+      <text x="64" y="163" font-size="66" font-weight="700" letter-spacing="-2.7" fill="#fafbff">App Store Optimization</text>
+      <g font-size="27" fill="#e0e4ff" font-weight="500">
+        <text x="68" y="251">Claude Code</text>
+        <text x="406" y="251">Codex</text>
+      </g>
+      <g fill="#ffffff" fill-opacity=".075" stroke="#b1baf5" stroke-opacity=".34">
+        <rect x="249" y="214" width="98" height="54" rx="12"/>
+        <rect x="504" y="214" width="98" height="54" rx="12"/>
+      </g>
+      <g font-family="Menlo, Consolas, monospace" font-size="26" fill="#afffea" text-anchor="middle">
+        <text x="298" y="250">/aso</text>
+        <text x="553" y="250">$aso</text>
+      </g>
+      <path stroke="#9ba3e5" stroke-opacity=".42" d="M376 223V259"/>
+    </g>
+  </g>
+</svg>

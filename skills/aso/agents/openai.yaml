@@ -1,0 +1,6 @@
+interface:
+  display_name: "App Store Optimization"
+  short_description: "Turn app features into localized App Store metadata"
+  icon_small: "./assets/aso.svg"
+  brand_color: "#4649A2"
+  default_prompt: "Use $aso to inspect this app, propose search terms for its audience, and draft an App Store name, subtitle and keyword field."

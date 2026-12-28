@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="title">
+  <title id="title">App Store Optimization</title>
+  <rect width="64" height="64" rx="15" fill="#323476"/>
+  <path d="M40 40L53 53" stroke="#e6eeff" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="27" cy="27" r="18" fill="#24295a" stroke="#e6eeff" stroke-width="5"/>
+  <path d="M19 34V30M27 34V25M35 34V19" fill="none" stroke="#87f1d0" stroke-width="5" stroke-linecap="round"/>
+</svg>
