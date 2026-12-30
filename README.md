@@ -28,7 +28,7 @@ Copy the entire [skills/aso](skills/aso) directory into the appropriate location
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/aso/` | `~/.claude/skills/aso/` |
 | [Codex](https://developers.openai.com/codex/skills/) | `.agents/skills/aso/` | `~/.agents/skills/aso/` |
 
-The installed directory should contain `SKILL.md`, `agents/`, `assets/`, `references/` and `scripts/`. The metadata checker uses Python 3.9+ with the standard library. Drafting still works without it.
+The installed directory should contain `SKILL.md`, `LICENSE`, `agents/`, `assets/`, `references/` and `scripts/`. The metadata checker uses Python 3.9+ with the standard library. Drafting still works without it.
 
 If you have a local checkout, you can also replace the repository name in the install command with the path to that checkout. With `--copy`, run the command again to pick up changes.
 
@@ -36,31 +36,33 @@ If you have a local checkout, you can also replace the repository name in the in
 
 ## Try it
 
-### Step 1 · Draft offline
+### Step 1 · Draft from your project
 
-Open your app repository and try this prompt. Use `/aso` in Claude Code or replace it with `$aso` in Codex. This step needs no ASOcelot setup.
+Open your app repository and try the first prompt. No ASOcelot setup is required. Every example below starts with `/aso` for Claude Code. In Codex, replace that prefix with `$aso`.
 
 ```text
-/aso Inspect this project's release features. Draft a US iPhone listing in English. Keep the brand, show which files support each claim and flag anything you couldn't verify. Work offline.
+/aso Inspect this project's release features. Draft a US iPhone listing in English. Keep the brand, show which files support each claim and flag anything you couldn't verify.
 ```
 
-**No project handy?** Paste this brief into either client, even in an empty folder.
+**No project handy?** Try this offline brief in an empty folder.
 
 ```text
-$aso Stitchlog counts knitting rows, crochet rounds and stitches. It tracks pattern repeats across projects. It has no pattern library. Draft a US iPhone listing in English. Explain which searches fit and what you'd leave out. Work offline.
+/aso Stitchlog counts knitting rows, crochet rounds and stitches. It tracks pattern repeats across projects. It has no pattern library. Draft a US iPhone listing in English. Explain which searches fit and what you'd leave out. Work offline.
 ```
 
 ### Example result
 
-Here’s one possible offline draft for the fictional Stitchlog app.
+Here’s one offline draft for the fictional Stitchlog app. Treat the keywords as **unverified search hypotheses**.
 
 | Field | Suggested text | Budget used |
 | --- | --- | ---: |
 | Name | `Stitchlog Knitting Row Counter` | 30 / 30 characters |
 | Subtitle | `Track repeats across projects` | 29 / 30 characters |
-| Keywords | `crochet,stitch,round` | 20 / 100 bytes |
+| Keywords | `crochet,stitch,round,knit,tally,tracker,amigurumi` | 49 / 100 bytes |
 
-The name describes the main action. The subtitle explains how someone can put one project down and resume another. The keywords add crochet searches without repeating `counter`. We left out `pattern` for now. Would people searching for it expect a library of designs?
+The name describes the main action. The subtitle tells knitters they can switch between projects. Try `knit` for “knit row counter”, `tally` for counting stitches and `tracker` for project progress. The name already supplies `counter`.
+
+`amigurumi` is a narrower bet. People crocheting toys count rounds, but some may want toy designs. We also held back `pattern` until we could check whether people searching for a pattern tracker expect a library.
 
 [See a US listing audit and drafts for Canada and Japan](docs/examples.md).
 
@@ -80,7 +82,7 @@ I’m Vadim Katenin, the developer of both this skill and [ASOcelot for Mac](htt
 
 **What changed after looking at the results?** In the [US iPhone sample](docs/examples.md#us-search-evidence), the top ten for `knitting pattern tracker` included both *Knit With Me: Project Tracker* and *Knitting Row Counter & Tracker*. That gives us a reason to try `pattern` and `tracker` together. Stitchlog tracks progress through repeats. We’d still leave out `download` because the app offers no designs to download.
 
-Several row counters also used the shorter spelling `knit` in their titles. Keeping the name and subtitle, we’d test this **41-byte keyword field**.
+Several row counters also used the shorter spelling `knit` in their titles. We kept `knit` and `tracker`, added `pattern` and set aside `tally` and `amigurumi` because neither appeared in the five queries we checked. Both remain candidates for a separate test. Keeping the name and subtitle, we’d try this **41-byte keyword field**.
 
 ```text
 knit,crochet,stitch,pattern,tracker,round
@@ -113,7 +115,7 @@ The [checker](skills/aso/scripts/check_metadata.py) prints JSON with field lengt
 
 Pass the listing’s locale with `--locale` (default `en`). English checks flag likely regular plurals, filler and promotional terms for review. For example, `free` might describe a price or be part of a meaningful phrase like “gluten free”. The checker never removes words.
 
-For every locale, the checker reports Han, kana and Hangul substrings inside a single word as `embedded_words`. For example, it finds Korean `지출` within `지출관리`. Check the meaning in context. English `knit` still matches only as a whole word.
+For every locale, the checker reports Han, kana, Hangul and Thai substrings inside a single word as `embedded_words`. For example, it finds Korean `지출` within `지출관리` and Thai `นับแถว` within `นับแถวถักไหมพรม`. Check the meaning in context. English `knit` still matches only as a whole word.
 
 The keyword budget counts the raw UTF-8 bytes, including separators. Name and subtitle counts use NFC-normalized Unicode code points. Verify emoji and complex scripts in App Store Connect. Literal word matching cannot predict indexing, ranking or downloads.
 
@@ -134,3 +136,7 @@ Both clients use the same [skill folder](skills/aso). Run the offline tests from
 ```sh
 python3 -B -m unittest discover -s tests -v
 ```
+
+## License
+
+The skill, checker, documentation and examples are available under the [MIT License](LICENSE). ASOcelot for Mac is a separate product with its own terms.

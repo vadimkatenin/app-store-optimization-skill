@@ -14,9 +14,23 @@ def nfc(text):
 
 
 def words(text):
-    """Compare whole words while preserving accents and internal apostrophes."""
+    """Keep combining marks with their base and apostrophes inside words."""
     text = nfc(text).casefold().replace("’", "'")
-    return re.findall(r"[^\W_]+(?:'[^\W_]+)*", text)
+    tokens = []
+    current = []
+    for index, character in enumerate(text):
+        if character.isalnum():
+            current.append(character)
+        elif current and unicodedata.category(character).startswith("M"):
+            current.append(character)
+        elif current and character == "'" and text[index + 1:index + 2].isalnum():
+            current.append(character)
+        elif current:
+            tokens.append("".join(current))
+            current.clear()
+    if current:
+        tokens.append("".join(current))
+    return tokens
 
 
 def regular_plural(word):
@@ -56,20 +70,32 @@ def english_keyword_warnings(keywords, visible):
 
 
 def allows_embedded_match(token):
-    """Allow literal matches inside words written in Han, kana or Hangul."""
+    """Allow literal matches inside words written in Han, kana, Hangul or Thai."""
     prefixes = (
         "CJK UNIFIED IDEOGRAPH", "CJK COMPATIBILITY IDEOGRAPH",
         "HIRAGANA", "KATAKANA", "HALFWIDTH KATAKANA",
         "HANGUL", "HALFWIDTH HANGUL",
+        "THAI CHARACTER",
     )
     return all(unicodedata.name(ch, "").startswith(prefixes) for ch in token)
+
+
+def contains_embedded_word(word, token):
+    """Skip occurrences that would split a base character from its marks."""
+    start = word.find(token)
+    while start >= 0:
+        end = start + len(token)
+        if end == len(word) or not unicodedata.category(word[end]).startswith("M"):
+            return True
+        start = word.find(token, start + 1)
+    return False
 
 
 def check_phrase(phrase, vocabulary):
     unmatched = set(words(phrase)) - vocabulary
     embedded = {
         token for token in unmatched
-        if allows_embedded_match(token) and any(token in word for word in vocabulary)
+        if allows_embedded_match(token) and any(contains_embedded_word(word, token) for word in vocabulary)
     }
     result = {"phrase": phrase, "missing_words": sorted(unmatched - embedded)}
     if embedded:
@@ -130,7 +156,7 @@ def check(name=None, subtitle=None, keywords=None, phrases=(), locale="en"):
     if phrases:
         report["phrase_checks"] = [check_phrase(phrase, all_words) for phrase in phrases]
         report["scope"] = (
-            "Literal matches only. Embedded Han, kana and Hangul matches need editorial review. "
+            "Literal matches only. Embedded Han, kana, Hangul and Thai matches need editorial review. "
             "Indexing and rank are unknown."
         )
     return report

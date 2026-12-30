@@ -1,5 +1,6 @@
 ---
 name: aso
+license: MIT
 description: "Research Apple App Store search terms and draft or audit localized app names, subtitles and keyword fields from a repository, listing or brief. Use for ASO, App Store discoverability, competitor keyword checks and metadata localization for iPhone, iPad or Mac. Draft offline without an ASO service. Use ASOcelot MCP for optional live evidence."
 ---
 
@@ -42,7 +43,7 @@ python3 scripts/check_metadata.py --locale en-US --name 'Stitchlog Knitting Row 
   --phrase 'knit row counter' --phrase 'crochet stitch counter'
 ```
 
-Resolve errors and reconsider warnings. Rerun after edits. If unavailable, check the final strings by another local method, counting the raw keyword string in UTF-8. If you cannot measure a field, say so. The checker counts visible text in NFC code points. English plural and filler warnings are editorial advice. Inspect `embedded_words` in context before adding a term. A Han, kana or Hangul substring may already be present within a compound. Verify complex graphemes, segmentation, brand rights and editorial acceptability separately. For Apple’s rules see [app information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/), [version fields](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/), [search guidance](https://developer.apple.com/app-store/search/) and [metadata guidelines](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata).
+Resolve errors and reconsider warnings. Rerun after edits. If unavailable, check the final strings by another local method, counting the raw keyword string in UTF-8. If you cannot measure a field, say so. The checker counts visible text in NFC code points. English plural and filler warnings are editorial advice. Inspect `embedded_words` in context before adding a term. A Han, kana, Hangul or Thai substring may already be present within a compound. Verify complex graphemes, segmentation, brand rights and editorial acceptability separately. For Apple’s rules see [app information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/), [version fields](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/), [search guidance](https://developer.apple.com/app-store/search/) and [metadata guidelines](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata).
 
 ## Give the developer a decision
 

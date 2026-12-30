@@ -69,6 +69,67 @@ class MetadataTests(unittest.TestCase):
         result = self.run_check("--keywords", "counter,filé", "--phrase", "COUNT file")
         self.assertEqual(result["phrase_checks"][0]["missing_words"], ["count", "file"])
 
+    def test_hindi_vowel_signs_stay_with_their_words(self):
+        result = self.run_check(
+            "--locale", "hi", "--keywords", "किताब,कहानी,कविता",
+            "--phrase", "किताब कहानी कविता", "--phrase", "कवि",
+        )
+        self.assertEqual(result["warnings"], [])
+        self.assertEqual(result["fields"]["keywords"]["used"], 47)
+        self.assertEqual(result["phrase_checks"][0]["missing_words"], [])
+        self.assertEqual(result["phrase_checks"][1]["missing_words"], ["कवि"])
+
+    def test_hindi_duplicates_report_only_the_complete_word(self):
+        result = self.run_check(
+            "--locale", "hi", "--keywords", "किताब,कहानी,किताब",
+        )
+        self.assertEqual(result["warnings"], ["Repeated keyword words: किताब"])
+
+    def test_thai_missing_words_preserve_vowels_and_tones(self):
+        result = self.run_check(
+            "--locale", "th", "--keywords", "ถักไหมพรม,เสื้อ",
+            "--phrase", "นับแถว", "--phrase", "ถักไหมพรม เสื้อ", "--phrase", "เสื่อ",
+        )
+        missing, present, tone = result["phrase_checks"]
+        self.assertEqual(missing["missing_words"], ["นับแถว"])
+        self.assertEqual(present["missing_words"], [])
+        self.assertEqual(tone["missing_words"], ["เสื่อ"])
+        self.assertEqual(result["warnings"], [])
+
+    def test_thai_queries_inside_compounds(self):
+        result = self.run_check(
+            "--locale", "th", "--keywords", "นับแถวถักไหมพรม",
+            "--phrase", "นับแถว ถัก ไหมพรม", "--phrase", "นับแถวถักไหมพรม",
+        )
+        embedded, exact = result["phrase_checks"]
+        self.assertEqual(embedded["missing_words"], [])
+        self.assertCountEqual(embedded["embedded_words"], ["นับแถว", "ถัก", "ไหมพรม"])
+        self.assertEqual(exact["missing_words"], [])
+        self.assertNotIn("embedded_words", exact)
+        self.assertEqual(result["fields"]["keywords"]["used"], 45)
+
+    def test_thai_matches_preserve_marks_and_keyword_boundaries(self):
+        result = self.run_check(
+            "--keywords", "นับ,แถวถักไหมพรม,พรุ่งนี้,knitting",
+            "--phrase", "นับแถว knit พรุ่ง พรุง",
+        )
+        phrase = result["phrase_checks"][0]
+        self.assertCountEqual(phrase["missing_words"], ["นับแถว", "knit", "พรุง"])
+        self.assertEqual(phrase["embedded_words"], ["พรุ่ง"])
+
+    def test_thai_substring_cannot_end_before_a_tone_mark(self):
+        partial = self.run_check("--keywords", "ที่อยู่", "--phrase", "ที")
+        self.assertEqual(partial["phrase_checks"][0]["missing_words"], ["ที"])
+        later = self.run_check("--keywords", "ที่อยู่ทีวี", "--phrase", "ที")
+        self.assertEqual(later["phrase_checks"][0]["embedded_words"], ["ที"])
+
+    def test_marks_do_not_join_entries_or_start_words(self):
+        result = self.run_check(
+            "--keywords", "कि,ताब,कहानी", "--phrase", "किताब", "--phrase", "\u0301कहानी",
+        )
+        self.assertEqual(result["phrase_checks"][0]["missing_words"], ["किताब"])
+        self.assertEqual(result["phrase_checks"][1]["missing_words"], [])
+
     def test_plural_duplicates_and_promotional_terms_are_advice(self):
         result = self.run_check(
             "--subtitle", "Knitting row counter",

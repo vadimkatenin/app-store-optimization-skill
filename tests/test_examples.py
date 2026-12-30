@@ -63,8 +63,12 @@ class ExampleTests(unittest.TestCase):
             r"^\| (?:Name|Subtitle|Keywords) \| \x60([^\x60]+)\x60 \|", readme, re.MULTILINE
         )
         prompts = re.findall(r"^\s*([/$]aso .+)$", offline, re.MULTILINE)
-        self.assertTrue(prompts)
-        self.assertTrue(all("offline" in p.lower() and "ASOcelot" not in p for p in prompts))
+        self.assertEqual(len(prompts), 2)
+        self.assertTrue(all(p.startswith("/aso ") for p in prompts))
+        self.assertNotIn("work offline", prompts[0].lower())
+        self.assertIn("work offline", prompts[1].lower())
+        self.assertTrue(all("ASOcelot" not in p for p in prompts))
+        self.assertTrue({"knit", "tally", "tracker", "amigurumi"}.issubset(initial.split(",")))
         self.assertNotIn("pattern", initial.split(","))
         keywords = re.search(r"^\x60{3}text\n([a-z,]+)\n\x60{3}$", live, re.MULTILINE).group(1)
         report = check(name, subtitle, keywords, phrases)
@@ -136,6 +140,9 @@ class ExampleTests(unittest.TestCase):
                     if fragment:
                         headings = re.findall(r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.MULTILINE)
                         self.assertIn(fragment, [h.lower().replace(" ", "-") for h in headings])
+
+    def test_installed_skill_includes_the_repository_license(self):
+        self.assertEqual((SKILL / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
 
     def test_artwork(self):
         for asset in [ROOT / "docs/cover.svg", SKILL / "assets/aso.svg"]:
