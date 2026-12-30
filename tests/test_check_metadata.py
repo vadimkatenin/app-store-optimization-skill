@@ -19,16 +19,16 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return json.loads(result.stdout)
 
-    def test_readme_example(self):
+    def test_live_example_keyword_field(self):
         result = self.run_check(
             "--name", "Stitchlog Knitting Row Counter",
             "--subtitle", "Track repeats across projects",
-            "--keywords", "crochet,stitch,pattern,tally,rounds",
+            "--keywords", "knit,crochet,stitch,pattern,tracker,round",
             "--phrase", "crochet stitch counter",
             "--phrase", "knitting tutorials",
         )
         self.assertEqual(result["errors"] + result["warnings"], [])
-        self.assertEqual([field["used"] for field in result["fields"].values()], [30, 29, 35])
+        self.assertEqual([field["used"] for field in result["fields"].values()], [30, 29, 41])
         self.assertEqual(result["phrase_checks"][0]["missing_words"], [])
         self.assertEqual(result["phrase_checks"][1]["missing_words"], ["tutorials"])
 
@@ -68,6 +68,83 @@ class MetadataTests(unittest.TestCase):
     def test_words_have_boundaries_and_accents(self):
         result = self.run_check("--keywords", "counter,filé", "--phrase", "COUNT file")
         self.assertEqual(result["phrase_checks"][0]["missing_words"], ["count", "file"])
+
+    def test_plural_duplicates_and_promotional_terms_are_advice(self):
+        result = self.run_check(
+            "--subtitle", "Knitting row counter",
+            "--keywords", "knittings,rows,counters,app,free,best",
+        )
+        self.assertEqual(result["errors"], [])
+        warnings = " ".join(result["warnings"])
+        for term in ("knittings", "rows", "counters", "app", "free", "best"):
+            self.assertIn(term, warnings)
+
+    def test_plural_pairs_work_in_either_order_and_within_keywords(self):
+        result = self.run_check(
+            "--locale", "en-GB", "--name", "Boxes", "--subtitle", "Stories",
+            "--keywords", "box,story,brushes,brush,keys,key,quiz,quizzes,APP", "--phrase", "brushwork",
+        )
+        warnings = " ".join(result["warnings"])
+        for term in ("boxes", "stories", "brushes", "keys", "quizzes", "app"):
+            self.assertIn(term, warnings)
+        self.assertEqual(result["phrase_checks"][0]["missing_words"], ["brushwork"])
+
+    def test_english_advice_respects_locale_and_whole_words(self):
+        result = self.run_check("--locale", "fr-CA", "--name", "Tour", "--keywords", "tours,app")
+        self.assertEqual(result["warnings"], [])
+        result = self.run_check("--name", "New", "--keywords", "news,apple,freestyle,bestseller,knit,knitting")
+        self.assertEqual(result["warnings"], [])
+
+    def test_visible_words_alone_do_not_trigger_keyword_advice(self):
+        result = self.run_check("--name", "My Row", "--subtitle", "Rows for free", "--keywords", "stitch")
+        self.assertEqual(result["warnings"], [])
+
+    def test_japanese_terms_within_compounds(self):
+        result = self.run_check(
+            "--name", "Stitchlog 編み物カウンター",
+            "--subtitle", "作品ごとに段数と模様の繰り返しを記録",
+            "--keywords", "かぎ針編み,棒針編み,目数管理",
+            "--phrase", "かぎ針", "--phrase", "段数", "--phrase", "編み物 カウンター 毛糸",
+        )
+        crochet, rows, mixed = result["phrase_checks"]
+        self.assertEqual(crochet["missing_words"], [])
+        self.assertEqual(crochet["embedded_words"], ["かぎ針"])
+        self.assertEqual(rows["missing_words"], [])
+        self.assertEqual(rows["embedded_words"], ["段数"])
+        self.assertEqual(mixed["missing_words"], ["毛糸"])
+        self.assertEqual(result["fields"]["keywords"]["used"], 41)
+
+    def test_korean_matches_inside_compounds(self):
+        result = self.run_check(
+            "--locale", "ko-KR", "--name", "가계부", "--subtitle", "매일지출기록",
+            "--keywords", "지출관리,예산계획", "--phrase", "지출 예산 가계부 저축",
+        )
+        phrase = result["phrase_checks"][0]
+        self.assertCountEqual(phrase["embedded_words"], ["지출", "예산"])
+        self.assertEqual(phrase["missing_words"], ["저축"])
+        self.assertEqual(result["fields"]["keywords"]["used"], 25)
+
+    def test_korean_matches_nfc_but_never_crosses_keyword_boundaries(self):
+        result = self.run_check(
+            "--keywords", "지출관리,예산계획", "--phrase", "지출 관리예산",
+        )
+        phrase = result["phrase_checks"][0]
+        self.assertEqual(phrase["embedded_words"], ["지출"])
+        self.assertEqual(phrase["missing_words"], ["관리예산"])
+
+    def test_matching_never_joins_fields_or_entries_or_stems_english(self):
+        result = self.run_check(
+            "--locale", "ja", "--name", "編み物の段", "--subtitle", "数を記録",
+            "--keywords", "かぎ,針編み,knitting", "--phrase", "段数 かぎ針 knit",
+        )
+        self.assertCountEqual(result["phrase_checks"][0]["missing_words"], ["段数", "かぎ針", "knit"])
+
+    def test_embedded_match_preserves_unicode_and_exact_matches(self):
+        result = self.run_check(
+            "--keywords", "かき\u3099針編み,棒針編み", "--phrase", "かぎ針 棒針編み",
+        )
+        self.assertEqual(result["phrase_checks"][0]["missing_words"], [])
+        self.assertEqual(result["phrase_checks"][0]["embedded_words"], ["かぎ針"])
 
     def test_partial_audit_omits_unsupplied_fields(self):
         result = self.run_check("--subtitle", "L’historique des rangs", "--phrase", "l'historique")

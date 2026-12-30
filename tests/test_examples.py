@@ -7,6 +7,7 @@ import shlex
 import subprocess
 import sys
 import unittest
+from urllib.parse import parse_qs, urlsplit
 import xml.etree.ElementTree as ET
 
 
@@ -23,14 +24,15 @@ from check_metadata import check
 class ExampleTests(unittest.TestCase):
     def test_localized_budgets(self):
         pattern = r"^\| (Name|Subtitle|Keywords) \| \x60([^\x60]+)\x60 \| (\d+) / (\d+) (characters|bytes) \|$"
-        for document, count in [(README, 1), (EXAMPLES, 2)]:
+        for document, locales in [(README, ["en-US"]), (EXAMPLES, ["fr-CA", "ja"])]:
             rows = re.findall(pattern, document.read_text(encoding="utf-8"), re.MULTILINE)
-            self.assertEqual(len(rows), 3 * count, document)
-            for start in range(0, len(rows), 3):
+            self.assertEqual(len(rows), 3 * len(locales), document)
+            for index, locale in enumerate(locales):
+                start = 3 * index
                 listing = rows[start:start + 3]
                 with self.subTest(name=listing[0][1]):
                     self.assertEqual([row[0] for row in listing], ["Name", "Subtitle", "Keywords"])
-                    report = check(*(row[1] for row in listing))
+                    report = check(*(row[1] for row in listing), locale=locale)
                     self.assertEqual(report["errors"] + report["warnings"], [])
                     for field, _, used, limit, unit in listing:
                         actual = report["fields"][field.lower()]
@@ -45,8 +47,67 @@ class ExampleTests(unittest.TestCase):
         sizes = [report["fields"]["keywords"]["used"] for report in (before, after)]
         self.assertIn(f"| UTF-8 bytes | {sizes[0]} | {sizes[1]} |", example)
         self.assertEqual(before["errors"], [])
-        self.assertEqual(len(before["warnings"]), 2)
+        warnings = " ".join(before["warnings"])
+        for issue in ("spaces", "knitting", "counter", "row / rows"):
+            self.assertIn(issue, warnings)
         self.assertEqual(after["errors"] + after["warnings"], [])
+
+    def test_measured_search_example(self):
+        readme = README.read_text(encoding="utf-8")
+        examples = EXAMPLES.read_text(encoding="utf-8")
+        phrases = re.findall(r"^- Search: “([^”]+)” \(\d{4}-\d\d-\d\dT[\d:.]+Z\)", examples, re.MULTILINE)
+        self.assertEqual(len(set(phrases)), 5)
+        self.assertEqual(len(phrases), 5)
+        offline, live = readme.split("## Check live search results")
+        name, subtitle, initial = re.findall(
+            r"^\| (?:Name|Subtitle|Keywords) \| \x60([^\x60]+)\x60 \|", readme, re.MULTILINE
+        )
+        prompts = re.findall(r"^\s*([/$]aso .+)$", offline, re.MULTILINE)
+        self.assertTrue(prompts)
+        self.assertTrue(all("offline" in p.lower() and "ASOcelot" not in p for p in prompts))
+        self.assertNotIn("pattern", initial.split(","))
+        keywords = re.search(r"^\x60{3}text\n([a-z,]+)\n\x60{3}$", live, re.MULTILINE).group(1)
+        report = check(name, subtitle, keywords, phrases)
+        self.assertEqual(report["errors"] + report["warnings"], [])
+        self.assertIn(f'**{report["fields"]["keywords"]["used"]}-byte keyword field**', live)
+        self.assertTrue(all(not row["missing_words"] for row in report["phrase_checks"]))
+        self.assertIn(f"--keywords '{keywords}'", live)
+        used = set()
+        for phrase in phrases:
+            self.assertIn(f"“{phrase}”", live)
+            row = next(line for line in examples.splitlines() if line.startswith(f"| \x60{phrase}\x60 |"))
+            added = set(re.findall(r"\x60([^\x60]+)\x60", row.split("|")[2]))
+            missing = check(name, subtitle, phrases=[phrase])["phrase_checks"][0]["missing_words"]
+            self.assertEqual(added, set(missing) - used)
+            used.update(added)
+        self.assertEqual(used, set(keywords.split(",")))
+
+    def test_setup_links_identify_their_placement(self):
+        placements = [
+            (README, "github", "readme"),
+            (INSTRUCTIONS, "aso_skill", "skill_reply"),
+            (SKILL / "references/asocelot.md", "aso_skill", "mcp_setup"),
+        ]
+        for document, source, placement in placements:
+            with self.subTest(document=document):
+                links = re.findall(r"\]\((https://asocelot\.com/[^)]+)\)", document.read_text(encoding="utf-8"))
+                self.assertTrue(links)
+                for link in links:
+                    url = urlsplit(link)
+                    self.assertEqual(url.path, "/mcp")
+                    self.assertEqual(parse_qs(url.query), {
+                        "utm_source": [source], "utm_medium": ["referral"],
+                        "utm_campaign": ["aso_skill"], "utm_content": [placement],
+                    })
+
+    def test_app_store_campaign(self):
+        readme = README.read_text(encoding="utf-8")
+        link, = re.findall(r"\]\((https://apps\.apple\.com/[^)]+)\)", readme)
+        url = urlsplit(link)
+        self.assertEqual(url.path, "/app/apple-store/id6827191780")
+        self.assertEqual(parse_qs(url.query), {
+            "pt": ["120500132"], "ct": ["aso_skill_readme"], "mt": ["8"],
+        })
 
     def test_checker_commands(self):
         for document in (README, INSTRUCTIONS):
