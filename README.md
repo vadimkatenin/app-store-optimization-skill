@@ -10,7 +10,7 @@ Start offline with a project, a listing or a short brief. On Mac, [check live se
 
 ## Install
 
-With access to this repository, run the [Skills CLI](https://github.com/vercel-labs/skills) from your project using Node.js and npm. You can also install from a local checkout below.
+Run the [Skills CLI](https://github.com/vercel-labs/skills) from your project using Node.js and npm. You can also install from a local checkout below.
 
 ```sh
 npx skills add vadimkatenin/app-store-optimization-skill --skill aso -a claude-code codex --copy
