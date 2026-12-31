@@ -58,11 +58,11 @@ Here’s one offline draft for the fictional Stitchlog app. Treat the keywords a
 | --- | --- | ---: |
 | Name | `Stitchlog Knitting Row Counter` | 30 / 30 characters |
 | Subtitle | `Track repeats across projects` | 29 / 30 characters |
-| Keywords | `crochet,stitch,round,knit,tally,tracker,amigurumi` | 49 / 100 bytes |
+| Keywords | `crochet,stitch,round,knit,tally,tracker,amigurumi,progress,wip,granny,square,lace,cable,loom,sock` | 97 / 100 bytes |
 
-The name describes the main action. The subtitle tells knitters they can switch between projects. Try `knit` for “knit row counter”, `tally` for counting stitches and `tracker` for project progress. The name already supplies `counter`.
+The name already covers “knitting row counter”. Adding `crochet` and `stitch` lets us test “crochet stitch counter”. The first seven keywords used just 49 bytes. A second pass considered how people resume a work in progress (`wip`), count rounds in a granny square and follow row repeats in lace or cables.
 
-`amigurumi` is a narrower bet. People crocheting toys count rounds, but some may want toy designs. We also held back `pattern` until we could check whether people searching for a pattern tracker expect a library.
+We held back `pattern`. Does someone searching for a pattern tracker want to count repeats or download designs? The next step checks that assumption.
 
 [See a US listing audit and drafts for Canada and Japan](docs/examples.md).
 
@@ -77,15 +77,17 @@ I’m Vadim Katenin, the developer of both this skill and [ASOcelot for Mac](htt
 3. Reconnect the client. In the same Stitchlog conversation, try this follow-up.
 
 ```text
-/aso Use ASOcelot to check “knitting row counter”, “knit row counter”, “crochet stitch counter”, “knitting pattern tracker” and “crochet round counter” in the US iPhone store. Do the leading results suggest a library or a counting tool? Revisit the keyword field, cite the dates and keep the workspace read-only.
+/aso Use ASOcelot to check “knitting row counter”, “knit row counter”, “crochet stitch counter”, “knitting pattern tracker” and “crochet round counter” in the US iPhone store. Do the leading results suggest a library or a counting tool?
+
+If those searches leave room, check “knitting progress tracker”, “crochet stitch tally”, “knitting wip tracker”, “crochet granny square tracker”, “amigurumi crochet counter”, “loom knitting row counter” and “cable knitting row counter”. Keep the name and subtitle, cite the dates and keep the workspace read-only.
 ```
 
-**What changed after looking at the results?** In the [US iPhone sample](docs/examples.md#us-search-evidence), the top ten for `knitting pattern tracker` included both *Knit With Me: Project Tracker* and *Knitting Row Counter & Tracker*. That gives us a reason to try `pattern` and `tracker` together. Stitchlog tracks progress through repeats. We’d still leave out `download` because the app offers no designs to download.
+**What changed?** In the [US iPhone sample](docs/examples.md#us-search-evidence), the top ten for `knitting pattern tracker` included *Knit With Me: Project Tracker* and *Knitting Row Counter & Tracker*. That supports trying `pattern` with `tracker` for an app that remembers repeats. We left out `download` because Stitchlog offers no designs.
 
-Several row counters also used the shorter spelling `knit` in their titles. We kept `knit` and `tracker`, added `pattern` and set aside `tally` and `amigurumi` because neither appeared in the five queries we checked. Both remain candidates for a separate test. Keeping the name and subtitle, we’d try this **41-byte keyword field**.
+The first five searches supported 41 bytes. Seven more searches added 54 bytes, including `tally` for counting stitches and `loom` for counting rows on a loom. We kept the name and subtitle. The resulting **95-byte keyword field** leaves out `lace` and `sock`, which need stronger evidence.
 
 ```text
-knit,crochet,stitch,pattern,tracker,round
+knit,crochet,stitch,pattern,tracker,round,progress,tally,wip,granny,square,amigurumi,loom,cable
 ```
 
 The results suggest how people might use these words. Search frequency and the effect on rankings remain unknown.
@@ -105,7 +107,7 @@ python3 skills/aso/scripts/check_metadata.py \
   --locale en-US \
   --name 'Stitchlog Knitting Row Counter' \
   --subtitle 'Track repeats across projects' \
-  --keywords 'knit,crochet,stitch,pattern,tracker,round' \
+  --keywords 'knit,crochet,stitch,pattern,tracker,round,progress,tally,wip,granny,square,amigurumi,loom,cable' \
   --phrase 'knit row counter' \
   --phrase 'crochet stitch counter' \
   --phrase 'knitting tutorials'
@@ -117,7 +119,16 @@ Pass the listing’s locale with `--locale` (default `en`). English checks flag 
 
 For every locale, the checker reports Han, kana, Hangul and Thai substrings inside a single word as `embedded_words`. For example, it finds Korean `지출` within `지출관리` and Thai `นับแถว` within `นับแถวถักไหมพรม`. Check the meaning in context. English `knit` still matches only as a whole word.
 
-The keyword budget counts the raw UTF-8 bytes, including separators. Name and subtitle counts use NFC-normalized Unicode code points. Verify emoji and complex scripts in App Store Connect. Literal word matching cannot predict indexing, ranking or downloads.
+For every locale, the skill aims for **95–100 UTF-8 bytes** of relevant keywords, including commas. Apple sets the upper limit. The lower target is an editorial choice. The checker reports `remaining` bytes and a `budget_status` under `fields.keywords`.
+
+| Bytes used | Status | What to do |
+| ---: | --- | --- |
+| 0–89 | `expand` | Research another set of local queries before finalizing a draft. |
+| 90–94 | `review` | Check whether another useful term fits with its separator. |
+| 95–100 | `on_target` | Review relevance and duplicates. |
+| Over 100 | `over_limit` | Shorten the field and run the checker again. |
+
+Below 95 bytes, explain why the remaining space is best left unused. A short field alone passes validation. Keep complete words and natural spelling in every language. Name and subtitle counts use NFC-normalized Unicode code points. Verify emoji and complex scripts in App Store Connect. Literal word matching cannot predict indexing, ranking or downloads.
 
 [Apple’s name and subtitle limits](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/) · [Keyword field reference](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) · [App Store search guidance](https://developer.apple.com/app-store/search/) · [Apple’s metadata guidelines](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata)
 

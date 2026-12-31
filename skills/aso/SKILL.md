@@ -28,9 +28,20 @@ For **live checks or tracked app data**, read [the ASOcelot workflow](references
 
 1. **Name** — 2–30 characters. Keep the brand recognizable. Add the clearest product term if it reads naturally. Prefer continuity for an existing brand unless a rename is requested.
 2. **Subtitle** — up to 30 characters. Show a second reason to choose the app. Read it together with the name and remove redundant wording.
-3. **Keywords** — at most 100 UTF-8 bytes including commas. Start with the highest-priority phrases and spend bytes on useful missing words. Separate entries with ASCII commas and no surrounding spaces. Keep internal spaces when a phrase needs them. Prefer entries longer than two characters per Apple's field reference. Flag edge cases in languages where short words are natural. Never pad the field just to reach 100.
+3. **Keywords** — at most 100 UTF-8 bytes including commas. Start with the highest-priority phrases and spend bytes on useful missing words. Separate entries with ASCII commas and no surrounding spaces. Keep internal spaces when a phrase needs them. Prefer entries longer than two characters per Apple's field reference. Flag edge cases in languages where short words are natural.
 
 Avoid repeating words from the name, subtitle, company or category in Keywords. Drop regular plurals already represented by their singular. Review broad terms like “app”, pricing claims and promotional filler. Keep the meaning in mind, as in “gluten free”. Compare close variants such as “count”, “counter” and “counting”. Spend space on another form only when it adds a useful search intent or has independent evidence. Exclude filler, irrelevant terms, competitor names, unrelated trademarks and promises the product cannot deliver. Preserve natural spelling, accents and script. Word presence alone cannot establish indexing or rank.
+
+## Use the keyword budget in each locale
+
+For each editable keyword field, aim for **95–100 UTF-8 bytes** after deduplication. This is an editorial target. Apple sets the 100-byte ceiling. Respect locked fields, checks of supplied text only and narrower user limits.
+
+- **Below 90 bytes** (`expand`) — always do another round of research. Look for local terms for specific tasks, techniques, audiences and alternative names. Identify the new search each word enables.
+- **90–94 bytes** (`review`) — look for a relevant term that fits, including its comma.
+- **95–100 bytes** (`on_target`) — stop once the strongest searches are covered.
+- **Over 100 bytes** (`over_limit`) — remove the weakest terms and recheck.
+
+When ASOcelot MCP is available, [check additional public phrases](references/asocelot.md) for the same storefront and platform. For offline requests or unavailable tools, use product evidence and label hypotheses. Recount after edits. Stop when no useful candidate fits or the evidence runs out. If the field stays below 95, give the unused byte count and the specific reason. Never pad, repeat words, truncate a word or strip accents to hit the target.
 
 ## Check the exact final strings
 
@@ -39,7 +50,7 @@ Run [the local checker](scripts/check_metadata.py) once per locale when Python 3
 ```sh
 python3 scripts/check_metadata.py --locale en-US --name 'Stitchlog Knitting Row Counter' \
   --subtitle 'Track repeats across projects' \
-  --keywords 'knit,crochet,stitch,pattern,tracker,round' \
+  --keywords 'knit,crochet,stitch,pattern,tracker,round,progress,tally,wip,granny,square,amigurumi,loom,cable' \
   --phrase 'knit row counter' --phrase 'crochet stitch counter'
 ```
 

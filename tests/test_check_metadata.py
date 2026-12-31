@@ -23,12 +23,12 @@ class MetadataTests(unittest.TestCase):
         result = self.run_check(
             "--name", "Stitchlog Knitting Row Counter",
             "--subtitle", "Track repeats across projects",
-            "--keywords", "knit,crochet,stitch,pattern,tracker,round",
+            "--keywords", "knit,crochet,stitch,pattern,tracker,round,progress,tally,wip,granny,square,amigurumi,loom,cable",
             "--phrase", "crochet stitch counter",
             "--phrase", "knitting tutorials",
         )
         self.assertEqual(result["errors"] + result["warnings"], [])
-        self.assertEqual([field["used"] for field in result["fields"].values()], [30, 29, 41])
+        self.assertEqual([field["used"] for field in result["fields"].values()], [30, 29, 95])
         self.assertEqual(result["phrase_checks"][0]["missing_words"], [])
         self.assertEqual(result["phrase_checks"][1]["missing_words"], ["tutorials"])
 
@@ -38,6 +38,19 @@ class MetadataTests(unittest.TestCase):
         result = self.run_check("--keywords", value + "a", expected=1)
         self.assertEqual(result["fields"]["keywords"]["used"], 101)
         self.assertTrue(result["errors"])
+
+    def test_keyword_budget_guidance_uses_raw_bytes_in_every_locale(self):
+        for locale, prefix in [("en-US", "knit,"), ("fr-CA", "répétitions,"), ("ja", "編み物,"), ("th", "นับแถว,")]:
+            for size, status in [(89, "expand"), (90, "review"), (94, "review"), (95, "on_target"),
+                                 (100, "on_target"), (101, "over_limit")]:
+                with self.subTest(locale=locale, size=size):
+                    value = prefix + "x" * (size - len(prefix.encode("utf-8")))
+                    report = self.run_check("--locale", locale, "--keywords", value, expected=int(size > 100))
+                    field = report["fields"]["keywords"]
+                    self.assertEqual(field["budget_status"], status)
+                    self.assertEqual(field["remaining"], max(0, 100 - size))
+                    self.assertEqual(report["warnings"], [])
+                    self.assertEqual(bool(report["errors"]), size > 100)
 
     def test_normalization_does_not_change_keyword_bytes(self):
         result = self.run_check("--name", "café", "--keywords", "cafe\u0301")
@@ -210,6 +223,7 @@ class MetadataTests(unittest.TestCase):
     def test_partial_audit_omits_unsupplied_fields(self):
         result = self.run_check("--subtitle", "L’historique des rangs", "--phrase", "l'historique")
         self.assertEqual(list(result["fields"]), ["subtitle"])
+        self.assertNotIn("budget_status", result["fields"]["subtitle"])
         self.assertEqual(result["phrase_checks"][0]["missing_words"], [])
 
     def test_complex_visible_text_calls_for_review(self):

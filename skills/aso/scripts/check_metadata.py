@@ -103,6 +103,17 @@ def check_phrase(phrase, vocabulary):
     return result
 
 
+def keyword_budget_status(used, limit):
+    """Separate editorial guidance from the hard App Store limit."""
+    if used > limit:
+        return "over_limit"
+    if used < 90:
+        return "expand"
+    if used < 95:
+        return "review"
+    return "on_target"
+
+
 def check(name=None, subtitle=None, keywords=None, phrases=(), locale="en"):
     """Report budgets and possible editorial issues for only the supplied fields."""
     fields = {}
@@ -148,6 +159,9 @@ def check(name=None, subtitle=None, keywords=None, phrases=(), locale="en"):
                 warnings.append(f"Verify the {field} character count in App Store Connect")
 
         fields[field] = {"value": value, "used": used, "limit": maximum, "unit": unit}
+        if field == "keywords":
+            fields[field]["remaining"] = max(0, maximum - used)
+            fields[field]["budget_status"] = keyword_budget_status(used, maximum)
         if used > maximum:
             errors.append(f"{field} exceeds the limit by {used - maximum} {unit}")
         all_words.update(words(value))

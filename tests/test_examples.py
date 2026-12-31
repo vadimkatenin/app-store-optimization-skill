@@ -22,6 +22,12 @@ from check_metadata import check
 
 
 class ExampleTests(unittest.TestCase):
+    def assert_example_budget(self, report):
+        keywords = report["fields"]["keywords"]
+        size = len(keywords["value"].encode("utf-8"))
+        self.assertTrue(95 <= size <= 100, keywords)
+        self.assertEqual(keywords["budget_status"], "on_target")
+
     def test_localized_budgets(self):
         pattern = r"^\| (Name|Subtitle|Keywords) \| \x60([^\x60]+)\x60 \| (\d+) / (\d+) (characters|bytes) \|$"
         for document, locales in [(README, ["en-US"]), (EXAMPLES, ["fr-CA", "ja"])]:
@@ -34,6 +40,7 @@ class ExampleTests(unittest.TestCase):
                     self.assertEqual([row[0] for row in listing], ["Name", "Subtitle", "Keywords"])
                     report = check(*(row[1] for row in listing), locale=locale)
                     self.assertEqual(report["errors"] + report["warnings"], [])
+                    self.assert_example_budget(report)
                     for field, _, used, limit, unit in listing:
                         actual = report["fields"][field.lower()]
                         self.assertEqual((int(used), int(limit)), (actual["used"], actual["limit"]))
@@ -51,13 +58,17 @@ class ExampleTests(unittest.TestCase):
         for issue in ("spaces", "knitting", "counter", "row / rows"):
             self.assertIn(issue, warnings)
         self.assertEqual(after["errors"] + after["warnings"], [])
+        self.assert_example_budget(after)
 
     def test_measured_search_example(self):
         readme = README.read_text(encoding="utf-8")
         examples = EXAMPLES.read_text(encoding="utf-8")
         phrases = re.findall(r"^- Search: “([^”]+)” \(\d{4}-\d\d-\d\dT[\d:.]+Z\)", examples, re.MULTILINE)
-        self.assertEqual(len(set(phrases)), 5)
-        self.assertEqual(len(phrases), 5)
+        workflow = (SKILL / "references/asocelot.md").read_text(encoding="utf-8")
+        seed = json.loads(re.search(r"`{3}json\n(.*?)\n`{3}", workflow, re.DOTALL).group(1))["terms"]
+        self.assertEqual(phrases[:5], seed)
+        self.assertEqual(len(set(phrases)), len(phrases))
+        self.assertEqual(len(phrases), 12)
         offline, live = readme.split("## Check live search results")
         name, subtitle, initial = re.findall(
             r"^\| (?:Name|Subtitle|Keywords) \| \x60([^\x60]+)\x60 \|", readme, re.MULTILINE
@@ -73,17 +84,25 @@ class ExampleTests(unittest.TestCase):
         keywords = re.search(r"^\x60{3}text\n([a-z,]+)\n\x60{3}$", live, re.MULTILINE).group(1)
         report = check(name, subtitle, keywords, phrases)
         self.assertEqual(report["errors"] + report["warnings"], [])
+        self.assert_example_budget(report)
         self.assertIn(f'**{report["fields"]["keywords"]["used"]}-byte keyword field**', live)
         self.assertTrue(all(not row["missing_words"] for row in report["phrase_checks"]))
         self.assertIn(f"--keywords '{keywords}'", live)
+        self.assertIn(f"| `{keywords}` |", examples)
+        self.assertIn(f"--keywords '{keywords}'", INSTRUCTIONS.read_text(encoding="utf-8"))
         used = set()
-        for phrase in phrases:
+        for index, phrase in enumerate(phrases, start=1):
             self.assertIn(f"“{phrase}”", live)
             row = next(line for line in examples.splitlines() if line.startswith(f"| \x60{phrase}\x60 |"))
             added = set(re.findall(r"\x60([^\x60]+)\x60", row.split("|")[2]))
             missing = check(name, subtitle, phrases=[phrase])["phrase_checks"][0]["missing_words"]
             self.assertEqual(added, set(missing) - used)
             used.update(added)
+            if index == len(seed):
+                first_pass = check(keywords=",".join(sorted(used)))["fields"]["keywords"]
+                self.assertEqual(first_pass["used"], 41)
+                self.assertEqual(first_pass["budget_status"], "expand")
+        self.assertEqual(len(used), 14)
         self.assertEqual(used, set(keywords.split(",")))
 
     def test_setup_links_identify_their_placement(self):
@@ -126,7 +145,9 @@ class ExampleTests(unittest.TestCase):
                     capture_output=True, text=True, encoding="utf-8",
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(json.loads(result.stdout)["warnings"], [])
+                report = json.loads(result.stdout)
+                self.assertEqual(report["warnings"], [])
+                self.assert_example_budget(report)
 
     def test_local_links(self):
         for document in [README, EXAMPLES, INSTRUCTIONS, SKILL / "references/asocelot.md"]:
